@@ -27,3 +27,19 @@ class DomainError(StateskolError, ValueError):
 
 class UnsupportedRuleError(StateskolError, ValueError):
     """A rule or method was asked for that this release does not ship."""
+
+
+class DimensionMismatchError(StateskolError, ValueError):
+    """Paired inputs x and y have different lengths."""
+
+
+class ZeroVarianceError(StateskolError, ValueError):
+    """A variable has zero variance, so correlation (or standardized moments) is undefined."""
+
+
+class DegenerateBinError(StateskolError, ValueError):
+    """Freedman-Diaconis gives bin width 0 because IQR == 0. Supply explicit bin edges."""
+
+
+class InsufficientDataError(StateskolError, ValueError):
+    """Too few observations for this statistic (skewness n>=3, kurtosis n>=4, covariance n>ddof)."""
