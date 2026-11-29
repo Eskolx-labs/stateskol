@@ -28,11 +28,11 @@ from stateskol.descriptive import count, minimum, maximum, data_range
 for d in ([7, 1, 5], [4, 1, 3, 2], [70, 85, 85, 90, 100]):
     assert count(d) == len(d) and minimum(d) == np.min(d) and maximum(d) == np.max(d) and data_range(d) == np.ptp(d)
 print("count, min, max, range match numpy")
-from stateskol.descriptive import frequency_table
+from stateskol.descriptive import value_counts
 d = [1, 2, 2, 3, 3, 3]
 vals, cnts = np.unique(d, return_counts=True)
-assert [(v, c) for v, c, r in frequency_table(d)] == list(zip(vals.tolist(), cnts.tolist()))
-print("frequency_table matches numpy")
+assert [(v, c) for v, c, r in value_counts(d)] == list(zip(vals.tolist(), cnts.tolist()))
+print("value_counts matches numpy")
 from stateskol.descriptive import histogram_counts
 d = [0, 1, 2, 2, 3, 4, 5, 6]
 e, c = histogram_counts(d, [0, 2, 4, 6])
