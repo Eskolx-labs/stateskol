@@ -67,7 +67,7 @@ class TestDescriptiveStatistics(unittest.TestCase):
 
     def test_frequency_table(self):
         self.assertEqual(
-            frequency_table([1, 2, 2, 2]),
+            value_counts([1, 2, 2, 2]),
             [(1, 1, 0.25), (2, 3, 0.75)]
         )
 
