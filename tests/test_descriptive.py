@@ -1,6 +1,7 @@
 
 import unittest
 import math
+from stateskol.descriptive import value_counts
 
 from stateskol.descriptive import (
     mean,
