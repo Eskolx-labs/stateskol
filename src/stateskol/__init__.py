@@ -13,16 +13,30 @@ from stateskol.descriptive import (
     POLICIES,
     as_numeric,
     count,
+    covariance,
+    paired_audit,
+    pearson_r,
 )
-from stateskol.errors import ContractError, EmptyDataError, UnknownPolicyError
+from stateskol.errors import (
+    ContractError,
+    DimensionMismatchError,
+    EmptyDataError,
+    UnknownPolicyError,
+    ZeroVarianceError,
+)
 
 __all__ = [
     "ASSUMPTION",
     "DOCSTRING_SHAPE",
     "POLICIES",
     "ContractError",
+    "DimensionMismatchError",
     "EmptyDataError",
     "UnknownPolicyError",
+    "ZeroVarianceError",
     "as_numeric",
     "count",
+    "covariance",
+    "paired_audit",
+    "pearson_r",
 ]
