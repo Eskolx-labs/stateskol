@@ -48,7 +48,13 @@ requests, not here.
 
 import math
 
-from stateskol.errors import ContractError, UnknownPolicyError
+from stateskol.errors import (
+    ContractError,
+    DimensionMismatchError,
+    EmptyDataError,
+    UnknownPolicyError,
+    ZeroVarianceError,
+)
 
 DOCSTRING_SHAPE = """Inputs:      what the function takes, including the types it rejects
 Outputs:     one value, its type, and what it means
@@ -225,3 +231,64 @@ def count(data, policy="drop"):
         0
     """
     return len(as_numeric(data, policy))
+
+
+# Paired data (week 4, Core C)
+
+
+def _complete_pairs(x, y, policy):
+    """Read x and y together and keep only the pairs where both are present.
+
+    Returns (xs, ys, dropped) where dropped lists the indexes of pairs that
+    were removed because x, y or both were missing.
+    """
+    _check_policy(policy)
+    x = list(x)
+    y = list(y)
+    if len(x) != len(y):
+        raise DimensionMismatchError(
+            "x has {} values but y has {}: pairs cannot be matched".format(len(x), len(y))
+        )
+    xs, ys, dropped = [], [], []
+    for index, (a, b) in enumerate(zip(x, y)):
+        gap = _is_missing(a) or _is_missing(b)
+        if gap and policy == "strict":
+            raise ContractError(
+                "index {}: missing value in a pair under policy='strict': ({!r}, {!r})".format(index, a, b),
+                index=index,
+                value=(a, b),
+            )
+        # validate the present side even when the pair is dropped
+        if not _is_missing(a):
+            _validate(a, index)
+        if not _is_missing(b):
+            _validate(b, index)
+        if gap:
+            dropped.append(index)
+            continue
+        xs.append(float(a))
+        ys.append(float(b))
+    return xs, ys, dropped
+
+
+def paired_audit(x, y, policy="drop"):
+    """Report how many pairs survive complete-case pairing, and which were dropped.
+
+    Inputs:  x, y   iterables of the same length. Position i of x goes with
+                 position i of y.
+             policy "drop" (default) or "strict".
+    Outputs: dict with "pairs" (int, complete pairs kept) and "dropped"
+             (list of the indexes removed because one side was missing).
+    Assumptions: Unknown. The caller must state the missingness mechanism (MCAR, MAR, MNAR).
+             A pair is dropped if either side is missing, so missingness in x
+             also removes the y value, and the reverse.
+    Missing: complete-case. Under "strict", the first incomplete pair raises.
+    Errors:  DimensionMismatchError if the lengths differ. ContractError for a
+             refused value or a missing value under "strict".
+             UnknownPolicyError for an unknown policy.
+    Example:
+        >>> paired_audit([1, None, 3, 4], [2, 5, float("nan"), 8])
+        {'pairs': 2, 'dropped': [1, 2]}
+    """
+    xs, _, dropped = _complete_pairs(x, y, policy)
+    return {"pairs": len(xs), "dropped": dropped}
