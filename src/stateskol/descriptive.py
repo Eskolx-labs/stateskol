@@ -348,6 +348,11 @@ def covariance(x, y, ddof=1, policy="drop"):
     return result
 
 
+def _scaled(values):
+    exponent = math.frexp(max(abs(v) for v in values))[1]
+    return [math.ldexp(v, -exponent) for v in values]
+
+
 def pearson_r(x, y, policy="drop"):
     """Pearson correlation coefficient of paired data.
 
@@ -357,9 +362,11 @@ def pearson_r(x, y, policy="drop"):
              S are centered sums of products. ddof cancels, so there is none.
              r measures how well a straight line fits. r near 0 does not mean
              no relationship: y = x**2 on a symmetric x gives exactly 0.
-    Algorithm: the same centered two-pass fsum as covariance, then one
-             square root of Sxx * Syy. Two separate roots are used only if that
-             product overflows. The result is clamped to [-1, 1] against the last bit of rounding.
+    Algorithm: each series is first divided by a power of two so its
+             largest value is below 1. That division is exact and r does not
+             change with units, so values near 1e308 cannot overflow. Then the
+             same centered two-pass fsum as covariance, and one square root of
+             Sxx * Syy. The result is clamped to [-1, 1] against the last bit of rounding.
     Assumptions: Unknown. The caller must state the missingness mechanism (MCAR, MAR, MNAR).
              A plot should be read before r is trusted (Anscombe 1973).
     Missing: complete-case. A pair is dropped if either side is missing.
@@ -379,6 +386,9 @@ def pearson_r(x, y, policy="drop"):
         raise ZeroVarianceError("x is constant, so r is undefined")
     if min(ys) == max(ys):
         raise ZeroVarianceError("y is constant, so r is undefined")
+    # r has no units, so rescale by a power of two: exact, and products stay small
+    xs = _scaled(xs)
+    ys = _scaled(ys)
     mx = _mean_of(xs)
     my = _mean_of(ys)
     dx = [a - mx for a in xs]
@@ -386,10 +396,5 @@ def pearson_r(x, y, policy="drop"):
     sxx = math.fsum(d * d for d in dx)
     syy = math.fsum(d * d for d in dy)
     sxy = math.fsum(a * b for a, b in zip(dx, dy))
-    product = sxx * syy
-    if math.isinf(product):
-        # two roots round twice, so only use them when the product overflows
-        r = sxy / (math.sqrt(sxx) * math.sqrt(syy))
-    else:
-        r = sxy / math.sqrt(product)
+    r = sxy / math.sqrt(sxx * syy)
     return max(-1.0, min(1.0, r))
