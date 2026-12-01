@@ -346,3 +346,50 @@ def covariance(x, y, ddof=1, policy="drop"):
     if math.isinf(result) or math.isnan(result):
         raise OverflowError("covariance left the float range")
     return result
+
+
+def pearson_r(x, y, policy="drop"):
+    """Pearson correlation coefficient of paired data.
+
+    Inputs:  x, y   iterables of the same length, read as pairs (x[i], y[i]).
+             policy "drop" (default) or "strict".
+    Outputs: float in [-1.0, 1.0]. r = Sxy / (sqrt(Sxx) * sqrt(Syy)) where
+             S are centered sums of products. ddof cancels, so there is none.
+             r measures how well a straight line fits. r near 0 does not mean
+             no relationship: y = x**2 on a symmetric x gives exactly 0.
+    Algorithm: the same centered two-pass fsum as covariance, then one
+             square root of Sxx * Syy. Two separate roots are used only if that
+             product overflows. The result is clamped to [-1, 1] against the last bit of rounding.
+    Assumptions: Unknown. The caller must state the missingness mechanism (MCAR, MAR, MNAR).
+             A plot should be read before r is trusted (Anscombe 1973).
+    Missing: complete-case. A pair is dropped if either side is missing.
+    Errors:  DimensionMismatchError if the lengths differ. EmptyDataError if
+             no complete pair remains. ZeroVarianceError if x or y is
+             constant after pairing, including a single pair. ContractError
+             and UnknownPolicyError from the contract.
+    Example:
+        >>> round(pearson_r([1, 2, 3, 4, 5], [2, 4, 5, 4, 5]), 6)
+        0.774597
+    """
+    xs, ys, _ = _complete_pairs(x, y, policy)
+    if not xs:
+        raise EmptyDataError("pearson_r of empty data: no complete pairs")
+    # a constant series is refused by value, not by a tiny rounded spread
+    if min(xs) == max(xs):
+        raise ZeroVarianceError("x is constant, so r is undefined")
+    if min(ys) == max(ys):
+        raise ZeroVarianceError("y is constant, so r is undefined")
+    mx = _mean_of(xs)
+    my = _mean_of(ys)
+    dx = [a - mx for a in xs]
+    dy = [b - my for b in ys]
+    sxx = math.fsum(d * d for d in dx)
+    syy = math.fsum(d * d for d in dy)
+    sxy = math.fsum(a * b for a, b in zip(dx, dy))
+    product = sxx * syy
+    if math.isinf(product):
+        # two roots round twice, so only use them when the product overflows
+        r = sxy / (math.sqrt(sxx) * math.sqrt(syy))
+    else:
+        r = sxy / math.sqrt(product)
+    return max(-1.0, min(1.0, r))
