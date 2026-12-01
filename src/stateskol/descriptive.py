@@ -292,3 +292,57 @@ def paired_audit(x, y, policy="drop"):
     """
     xs, _, dropped = _complete_pairs(x, y, policy)
     return {"pairs": len(xs), "dropped": dropped}
+
+
+def _mean_of(values):
+    n = len(values)
+    try:
+        return math.fsum(values) / n
+    except OverflowError:
+        # the sum itself left the float range, so divide first
+        return math.fsum(v / n for v in values)
+
+
+def _co_moment(xs, ys):
+    """Sum of (x - mean_x) * (y - mean_y), centered first so large offsets cancel exactly."""
+    mx = _mean_of(xs)
+    my = _mean_of(ys)
+    return math.fsum((a - mx) * (b - my) for a, b in zip(xs, ys))
+
+
+def covariance(x, y, ddof=1, policy="drop"):
+    """Sample covariance of paired data.
+
+    Inputs:  x, y   iterables of the same length, read as pairs (x[i], y[i]).
+             ddof   0 for the population form (divide by n), 1 (default) for
+                 the sample form (divide by n - 1).
+             policy "drop" (default) or "strict".
+    Outputs: float, sum((x - mean_x) * (y - mean_y)) / (n - ddof). Its units
+             are units of x times units of y, so it changes when either is
+             rescaled. Use pearson_r for a unit-free number.
+    Algorithm: two passes. Means first with math.fsum, then the centered
+             products summed with math.fsum. The naive sum(x*y) - sum(x)*sum(y)/n
+             loses every digit on data like 1e9 + small, centering first does not.
+    Assumptions: Unknown. The caller must state the missingness mechanism (MCAR, MAR, MNAR).
+    Missing: complete-case. A pair is dropped if either side is missing.
+             paired_audit reports which pairs were dropped.
+    Errors:  DimensionMismatchError if the lengths differ. EmptyDataError if
+             no more than ddof complete pairs remain. ValueError for a ddof
+             that is not 0 or 1. OverflowError if the result leaves the float
+             range. ContractError and UnknownPolicyError from the contract.
+    Example:
+        >>> covariance([1, 2, 3, 4, 5], [2, 4, 5, 4, 5])
+        1.5
+    """
+    if ddof not in (0, 1) or isinstance(ddof, bool):
+        raise ValueError("ddof must be 0 or 1, got {!r}".format(ddof))
+    xs, ys, _ = _complete_pairs(x, y, policy)
+    n = len(xs)
+    if n <= ddof:
+        raise EmptyDataError(
+            "covariance needs more than {} complete pairs, got {}".format(ddof, n)
+        )
+    result = _co_moment(xs, ys) / (n - ddof)
+    if math.isinf(result) or math.isnan(result):
+        raise OverflowError("covariance left the float range")
+    return result
