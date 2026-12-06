@@ -1,7 +1,7 @@
 """Core C: compare Binomial cdf, sf and ppf with scipy.stats.binom.
 
 scipy is used ONLY here, as the trusted answer to compare with; the package
-never uses it. Run from the repository root:  python examples/reference_binomial_cdf.py
+never uses it. If scipy is not installed the script prints SKIPPED and exits 0. Run from the repository root:  python examples/reference_binomial_cdf.py
 
 Parameter mapping:  Binomial(n, p).cdf(k) <-> scipy.stats.binom(n, p).cdf(k)
                     .sf(k) <-> .sf(k)       .ppf(q) <-> .ppf(q)
@@ -19,7 +19,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from scipy import stats
+try:
+    from scipy import stats
+except ModuleNotFoundError:
+    # CI and a clean install have no scipy. This script is an optional extra,
+    # so it says so and passes. Run it where scipy is installed to compare.
+    print("SKIPPED: scipy is not installed, so there is nothing to compare with.")
+    sys.exit(0)
 
 from stateskol.distributions.binomial import Binomial
 
