@@ -43,3 +43,11 @@ class DegenerateBinError(StateskolError, ValueError):
 
 class InsufficientDataError(StateskolError, ValueError):
     """Too few observations for this statistic (skewness n>=3, kurtosis n>=4, covariance n>ddof)."""
+
+
+class ParameterError(StateskolError, ValueError):
+    """A distribution parameter is invalid."""
+
+
+class SupportError(StateskolError, ValueError):
+    """A value lies outside the support of the distribution."""
