@@ -1,130 +1,136 @@
 
-from math import fsum
+from math import fsum, isinf, isnan
+from numbers import Real
 
 
-def mean(data):
+def _prepare_data(data, policy):
+    """Validate and prepare numeric observations."""
+    if policy not in ("drop", "strict"):
+        raise ValueError("policy must be either 'drop' or 'strict'")
+
+    try:
+        values = iter(data)
+    except TypeError:
+        raise TypeError("data must be an iterable of numbers") from None
+
+    cleaned = []
+
+    for value in values:
+        if value is None or (
+            isinstance(value, float) and isnan(value)
+        ):
+            if policy == "strict":
+                raise ValueError("Missing values are not allowed")
+            continue
+
+        if isinstance(value, bool) or not isinstance(value, Real):
+            raise TypeError("All observations must be real numbers")
+
+        if isinstance(value, float) and isinf(value):
+            raise ValueError("Infinite values are not allowed")
+
+        cleaned.append(value)
+
+    if not cleaned:
+        raise ValueError("No valid numeric observations remain")
+
+    return cleaned
+
+
+def mean(data, *, policy="drop"):
     """
     Calculate the arithmetic mean of numeric observations.
 
     Parameters
     ----------
-    data : iterable of numbers
-        A non-empty collection of numeric observations.
+    data : iterable of real numbers
+        Numeric observations.
+    policy : {'drop', 'strict'}, default='drop'
+        Whether to drop missing values or reject them.
 
     Returns
     -------
     float
-        The arithmetic mean of the observations.
-
-    Notes
-    -----
-    Uses math.fsum() for improved floating-point summation accuracy.
-
-    Assumes all observations are valid numeric values.
-    Missing-value handling and input validation remain subject
-    to the shared Stateskol input contract.
+        Arithmetic mean.
 
     Raises
     ------
-    ZeroDivisionError
-        If the dataset is empty.
-
-    Examples
-    --------
-    >>> mean([2, 4, 6, 8])
-    5.0
+    TypeError
+        If data is not iterable or contains non-numeric values.
+    ValueError
+        If the policy is invalid, an infinite value is found,
+        strict mode encounters missing data, or no valid
+        observations remain.
     """
-    return fsum(data) / len(data)
+    values = _prepare_data(data, policy)
+    return fsum(values) / len(values)
 
 
-def median(data):
+def median(data, *, policy="drop"):
     """
     Calculate the median of numeric observations.
 
     Parameters
     ----------
-    data : iterable of numbers
-        A non-empty collection of numeric observations.
+    data : iterable of real numbers
+        Numeric observations.
+    policy : {'drop', 'strict'}, default='drop'
+        Whether to drop missing values or reject them.
 
     Returns
     -------
     number or float
-        The middle observation for odd-sized datasets,
-        or the average of the two middle observations
-        for even-sized datasets.
-
-    Notes
-    -----
-    The observations are sorted before the median is calculated.
-    The original input collection is not modified.
-
-    Assumes all observations are valid numeric values.
-    Missing-value handling and input validation remain subject
-    to the shared Stateskol input contract.
+        Middle observation, or average of the two middle
+        observations.
 
     Raises
     ------
-    IndexError
-        If the dataset is empty.
-
-    Examples
-    --------
-    >>> median([1, 3, 5])
-    3
-    >>> median([1, 3, 5, 7])
-    4.0
+    TypeError
+        If data is not iterable or contains non-numeric values.
+    ValueError
+        If the policy is invalid, an infinite value is found,
+        strict mode encounters missing data, or no valid
+        observations remain.
     """
-    sorted_data = sorted(data)
-    n = len(sorted_data)
-
+    values = sorted(_prepare_data(data, policy))
+    n = len(values)
     middle = n // 2
 
-    if n % 2 == 1:
-        return sorted_data[middle]
+    if n % 2:
+        return values[middle]
 
-    return (sorted_data[middle - 1] + sorted_data[middle]) / 2
+    return (values[middle - 1] + values[middle]) / 2
 
 
-def mode(data):
+def mode(data, *, policy="drop"):
     """
     Return all observations with the highest frequency.
 
     Parameters
     ----------
-    data : iterable of hashable numeric values
-        A non-empty collection of numeric observations.
+    data : iterable of real numbers
+        Numeric observations.
+    policy : {'drop', 'strict'}, default='drop'
+        Whether to drop missing values or reject them.
 
     Returns
     -------
     list
-        All observations having the highest frequency,
-        sorted in ascending order.
-
-    Notes
-    -----
-    Multiple modes are returned when observations share
-    the highest frequency.
-
-    If every observation occurs once, every distinct
-    observation is returned as a mode under this implementation.
-
-    Assumes observations are hashable and mutually sortable.
-    Missing-value handling and input validation remain subject
-    to the shared Stateskol input contract.
+        All modes, sorted in ascending order.
 
     Raises
     ------
+    TypeError
+        If data is not iterable or contains non-numeric values.
     ValueError
-        If the dataset is empty.
-
-    Examples
-    --------
-    >>> mode([1, 2, 2, 3, 3, 4])
-    [2, 3]
+        If the policy is invalid, an infinite value is found,
+        strict mode encounters missing data, or no valid
+        observations remain.
     """
+    values = _prepare_data(data, policy)
     frequencies = {}
 
-    for value in data:
+    for value in values:
         frequencies[value] = frequencies.get(value, 0) + 1
 
     highest_frequency = max(frequencies.values())

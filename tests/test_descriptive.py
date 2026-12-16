@@ -54,3 +54,64 @@ def test_functions_do_not_modify_input():
     mode(data)
 
     assert data == original
+
+
+
+import math
+import pytest
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_empty_input_raises_value_error(function):
+    with pytest.raises(ValueError):
+        function([])
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_missing_values_are_dropped(function):
+    assert function([1, None, 3]) == {
+        mean: 2.0,
+        median: 2,
+        mode: [1, 3],
+    }[function]
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_nan_values_are_dropped(function):
+    assert function([1, math.nan, 3]) == {
+        mean: 2.0,
+        median: 2,
+        mode: [1, 3],
+    }[function]
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_strict_policy_rejects_missing_values(function):
+    with pytest.raises(ValueError):
+        function([1, None, 3], policy="strict")
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_boolean_values_are_rejected(function):
+    with pytest.raises(TypeError):
+        function([1, True, 3])
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_generators_are_supported(function):
+    assert function(x for x in [1, 2, 3]) == {
+        mean: 2.0,
+        median: 2,
+        mode: [1, 2, 3],
+    }[function]
+
+
+@pytest.mark.parametrize("function", [mean, median, mode])
+def test_infinite_values_are_rejected(function):
+    with pytest.raises(ValueError):
+        function([1, float("inf"), 3])
+
+
+def test_invalid_policy_is_rejected():
+    with pytest.raises(ValueError):
+        mean([1, 2, 3], policy="ignore")
