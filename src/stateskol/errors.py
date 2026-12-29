@@ -20,8 +20,19 @@ UnknownPolicyError
 DomainError
     Subclass of ValueError. Raised when an argument is a legal number but sits
     outside the domain the rule can serve: a probability outside 0..1, a ddof
-    the package does not define, or a coefficient of variation whose mean is 0.
-    The input was fine; the question was not.
+    the package does not define, a coefficient of variation whose mean is 0,
+    a quantile outside [0, 1], or an evaluation point that is NaN. The input
+    was fine; the question was not.
+ParameterError
+    Subclass of ValueError. Raised when a distribution constructor receives a
+    parameter outside its mathematical domain or of the wrong type, such as
+    ``Bernoulli(1.2)`` or ``Binomial(-1, 0.5)``. The distribution exists; the
+    requested parameterization does not.
+SupportError
+    Subclass of ValueError. Raised when a caller asserts through
+    ``validate_support`` that a point belongs to a distribution's support and
+    it does not. Public ``pmf`` queries keep their own contract and return
+    ``0.0`` outside the support.
 UnsupportedRuleError
     Subclass of ValueError. Raised when a caller asks for a rule the build
     does not ship, such as quantile method="type6". The message must name the
@@ -35,6 +46,17 @@ DimensionMismatchError
     the alternative the contract refuses, because it silently changes the
     sample the caller handed over.
 """
+
+__all__ = [
+    "ContractError",
+    "EmptyDataError",
+    "UnknownPolicyError",
+    "DomainError",
+    "ParameterError",
+    "SupportError",
+    "UnsupportedRuleError",
+    "DimensionMismatchError",
+]
 
 
 class ContractError(TypeError):
@@ -60,7 +82,36 @@ class UnknownPolicyError(ValueError):
 
 
 class DomainError(ValueError):
-    """An argument is a legal value outside the domain this rule can serve."""
+    """An argument is a legal value outside the domain this rule can serve.
+
+    Examples
+    --------
+    >>> from stateskol.errors import DomainError
+    >>> issubclass(DomainError, ValueError)
+    True
+    """
+
+
+class ParameterError(ValueError):
+    """A distribution parameter is outside its mathematical domain.
+
+    Examples
+    --------
+    >>> from stateskol.errors import ParameterError
+    >>> issubclass(ParameterError, ValueError)
+    True
+    """
+
+
+class SupportError(ValueError):
+    """A point was asserted to be in the support and is not.
+
+    Examples
+    --------
+    >>> from stateskol.errors import SupportError
+    >>> issubclass(SupportError, ValueError)
+    True
+    """
 
 
 class UnsupportedRuleError(ValueError):

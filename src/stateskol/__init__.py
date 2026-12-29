@@ -13,6 +13,10 @@ Week 4 Numerics adds ``bivariate_online_update`` and ``BivariateState``, the
 Chan, Golub & LeVeque (1983) one-pass pair state, plus
 ``DimensionMismatchError``. ``covariance`` and ``pearson_r`` belong to Core C;
 the state here is what they should be built on.
+
+Week 5 begins Act II with the distribution interface and its first two
+discrete families: ``Distribution``, ``DiscreteDistribution``, ``Bernoulli``,
+``Binomial``, and the ``ParameterError`` and ``SupportError`` contract.
 """
 
 from stateskol.descriptive import (
@@ -36,8 +40,16 @@ from stateskol.errors import (
     DimensionMismatchError,
     DomainError,
     EmptyDataError,
+    ParameterError,
+    SupportError,
     UnknownPolicyError,
     UnsupportedRuleError,
+)
+from stateskol.distributions import (
+    Bernoulli,
+    Binomial,
+    DiscreteDistribution,
+    Distribution,
 )
 
 __all__ = [
@@ -51,8 +63,14 @@ __all__ = [
     "DimensionMismatchError",
     "DomainError",
     "EmptyDataError",
+    "ParameterError",
+    "SupportError",
     "UnknownPolicyError",
     "UnsupportedRuleError",
+    "Bernoulli",
+    "Binomial",
+    "DiscreteDistribution",
+    "Distribution",
     "as_numeric",
     "bivariate_online_update",
     "coefficient_variation",
