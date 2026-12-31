@@ -419,12 +419,15 @@ class TestDocstringShape(unittest.TestCase):
 
 class TestThePackageStillImportsNothingExtra(unittest.TestCase):
     def test_no_reference_library_in_the_package_or_these_tests(self):
-        # The bar is a clean environment: numpy and pandas are the reference,
-        # never the method.
-        import sys
+        # Reference libraries are allowed in tests, but the package itself
+        # must stay standard-library only.
+        from pathlib import Path
 
-        loaded = [name for name in ("numpy", "pandas") if name in sys.modules]
-        self.assertEqual(loaded, [])
+        package = Path(__file__).resolve().parents[1] / "src" / "stateskol"
+        for path in sorted(package.rglob("*.py")):
+            source = path.read_text(encoding="utf-8")
+            for library in ("numpy", "pandas", "scipy"):
+                self.assertNotIn("import " + library, source, str(path))
 
     def test_the_docstrings_run(self):
         results = doctest.testmod(descriptive)

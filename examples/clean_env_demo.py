@@ -15,6 +15,7 @@ from decimal import Decimal
 from fractions import Fraction
 
 from stateskol import ContractError, UnknownPolicyError, as_numeric, count
+from stateskol.descriptive import welford
 
 DATA = [4, 8, 6, None, 5, float("nan"), 3, 7]
 
@@ -104,6 +105,17 @@ def main():
         print("  ", err)
     print("  values drained on the way to the error:", len(drained))
     print("  0 means the generator was never touched\n")
+
+    print("8. online Welford summary")
+    data = [2, 4, 6, 8, 10]
+    result = welford(data)
+    print("  Input:", data)
+    print("  Count:", result["count"])
+    print("  Mean:", result["mean"])
+    print("  Sample variance:", result["variance"])
+    print("  Sample standard deviation:", result["std_dev"])
+    print("  Missing values:", result["missing_count"])
+    print()
 
     print("ALL OK" if ok else "FAILURES PRESENT")
     raise SystemExit(0 if ok else 1)
