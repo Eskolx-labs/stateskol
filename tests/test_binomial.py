@@ -354,6 +354,10 @@ class TestBinomialAgainstSciPy(unittest.TestCase):
                 (1000, 0.001),
             ]
             tolerance = 1e-14
+            # Older SciPy (1.15 and earlier) evaluates binom.cdf/sf through
+            # its incomplete beta routine, which can be off by about 1.5e-14
+            # (for example cdf(300, 1000, 0.3)). Allow that gap for tails.
+            tail_tolerance = 1e-13
             for n, p in cases:
                 dist = Binomial(n, p)
                 if n <= 200:
@@ -365,8 +369,8 @@ class TestBinomialAgainstSciPy(unittest.TestCase):
                     ]))
                 for k in points:
                     assert abs(dist.pmf(k) - float(scipy_binom.pmf(k, n, p))) <= tolerance, (n, p, k, "pmf")
-                    assert abs(dist.cdf(k) - float(scipy_binom.cdf(k, n, p))) <= tolerance, (n, p, k, "cdf")
-                    assert abs(dist.sf(k) - float(scipy_binom.sf(k, n, p))) <= tolerance, (n, p, k, "sf")
+                    assert abs(dist.cdf(k) - float(scipy_binom.cdf(k, n, p))) <= tail_tolerance, (n, p, k, "cdf")
+                    assert abs(dist.sf(k) - float(scipy_binom.sf(k, n, p))) <= tail_tolerance, (n, p, k, "sf")
         """)
 
     def test_ppf_parity(self):
